@@ -1,0 +1,64 @@
+# Publishes `ranked-index.json` and `ppv3-index.json` to the orphan `ranked-index` branch every 6 hours.
+# Consumers (Beat Saber mods) read them directly from raw.githubusercontent.com with open CORS.
+name: Ranked Maps Index
+
+on:
+  schedule:
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ranked-index
+  cancel-in-progress: true
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build ranked index (ScoreSaber stars + BeatLeader ratings)
+        run: npm run build:index -- "$RUNNER_TEMP/ranked-index.json"
+        env:
+          # Reuses previous BeatLeader ratings if the BeatLeader API temporarily blocks CI IPs
+          PREVIOUS_INDEX_URL: https://raw.githubusercontent.com/${{ github.repository }}/ranked-index/ranked-index.json
+
+      - name: Build ScoreSaber PPv3 curve index
+        run: |
+          if ! npm run build:ppv3-index -- "$RUNNER_TEMP/ppv3-index.json"; then
+            echo "::warning::PPv3 index build failed; preserving previously published ppv3-index.json if available."
+            curl -fsSL "$PREVIOUS_PPV3_INDEX_URL" -o "$RUNNER_TEMP/ppv3-index.json" || true
+          fi
+        env:
+          # Incremental update: only new or modified maps re-fetch their dynamic PPv3 curve
+          PREVIOUS_PPV3_INDEX_URL: https://raw.githubusercontent.com/${{ github.repository }}/ranked-index/ppv3-index.json
+
+      # Orphan branch force-pushed on every run so the repository history stays tiny
+      - name: Publish to ranked-index branch
+        run: |
+          cd "$RUNNER_TEMP"
+          mkdir -p publish && cd publish
+          git init -q -b ranked-index
+          cp ../ranked-index.json .
+          git add ranked-index.json
+          if [ -f ../ppv3-index.json ]; then
+            cp ../ppv3-index.json .
+            git add ppv3-index.json
+          fi
+          git -c user.name="github-actions[bot]" \
+              -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+              commit -q -m "Update ranked maps index ($(date -u +%Y-%m-%dT%H:%MZ))"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" ranked-index

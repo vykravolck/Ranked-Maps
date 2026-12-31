@@ -1,0 +1,33 @@
+{
+  "name": "vykra-ranked-maps",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Automated Beat Saber ranked map index publisher (ScoreSaber PPv2/PPv3 & BeatLeader).",
+  "author": "Vykra Volck",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/vykravolck/Ranked-Maps.git"
+  },
+  "scripts": {
+    "build:index": "tsx scripts/build-ranked-index.ts",
+    "build:ppv3-index": "tsx scripts/build-ppv3-index.ts",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^24.13.3",
+    "eslint": "^10.9.1",
+    "globals": "^17.12.0",
+    "tsx": "^4.23.15",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.69.0",
+    "vitest": "^5.0.3"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

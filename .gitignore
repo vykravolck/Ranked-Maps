@@ -1,0 +1,15 @@
+# Dependencies & caches
+node_modules/
+.tmp/
+
+# Locally generated index files (published by GitHub Actions on the `ranked-index` branch)
+ranked-index.json
+ppv3-index.json
+
+# Logs & OS/editor artifacts
+*.log
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+.idea/
